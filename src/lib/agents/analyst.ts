@@ -3,6 +3,11 @@ import { BaseAgent } from "./base";
 import { ANALYST_SYSTEM_PROMPT } from "./prompts";
 import { Bill } from "../schemas/bill";
 import {
+  startOpikTrace,
+  endOpikTrace,
+  logOpikEvent,
+} from "../observability/opik";
+import {
   CategorySpending,
   Insight,
   InsightType,
@@ -53,7 +58,11 @@ Generate insights about:
 Respond with a JSON object containing a list of insights.`;
   }
 
-  protected async parseResponse(response: string): Promise<Insight[]> {
+  /**
+   * Parse LLM response to extract insights.
+   * This is a private helper method used internally.
+   */
+  private async parseInsights(response: string): Promise<Insight[]> {
     // Clean response
     let cleaned = response.trim();
     if (cleaned.startsWith("```")) {
@@ -91,6 +100,25 @@ Respond with a JSON object containing a list of insights.`;
     }
 
     return insights;
+  }
+
+  /**
+   * Parse LLM response into SpendingAnalysis.
+   * Required by BaseAgent abstract method signature.
+   * Note: This method is not used directly since run() is overridden,
+   * but it must match the abstract signature.
+   */
+  protected async parseResponse(response: string): Promise<SpendingAnalysis> {
+    // This method signature is required by BaseAgent but not used
+    // since run() is completely overridden. Return empty analysis as fallback.
+    return SpendingAnalysisSchema.parse({
+      total_spending: 0,
+      bill_count: 0,
+      category_breakdown: [],
+      insights: [],
+      period_start: null,
+      period_end: null,
+    });
   }
 
   private parseInsightType(typeStr: string): InsightType {
@@ -134,8 +162,9 @@ Respond with a JSON object containing a list of insights.`;
   }
 
   async run(inputData: Bill[]): Promise<SpendingAnalysis> {
+    // Use parent's run method for Opik tracking, but handle empty case first
     if (inputData.length === 0) {
-      return SpendingAnalysisSchema.parse({
+      const emptyResult = SpendingAnalysisSchema.parse({
         total_spending: 0,
         bill_count: 0,
         category_breakdown: [],
@@ -143,32 +172,67 @@ Respond with a JSON object containing a list of insights.`;
         period_start: null,
         period_end: null,
       });
+      
+      // Still trace empty analysis
+      const trace = startOpikTrace(this.name, { billCount: 0 });
+      endOpikTrace(trace, emptyResult);
+      
+      return emptyResult;
     }
 
-    // Calculate basic statistics
-    const totalSpending = inputData.reduce((sum, bill) => sum + bill.amount, 0);
-    const categoryBreakdown = this.calculateCategoryBreakdown(inputData);
+    // Call parent run method which includes Opik tracking
+    // But we need to override the format/parse flow for our custom logic
+    const trace = startOpikTrace(this.name, { billCount: inputData.length });
+    
+    try {
+      logOpikEvent(trace, "analysis.start", {
+        billCount: inputData.length,
+      });
 
-    // Get dates for period
-    const dates = inputData
-      .map((bill) => bill.bill_date)
-      .filter((date) => date)
-      .sort();
-    const periodStart = dates.length > 0 ? dates[0] : null;
-    const periodEnd = dates.length > 0 ? dates[dates.length - 1] : null;
+      // Calculate basic statistics
+      const totalSpending = inputData.reduce((sum, bill) => sum + bill.amount, 0);
+      const categoryBreakdown = this.calculateCategoryBreakdown(inputData);
 
-    // Generate insights using LLM
-    const formattedInput = this.formatInput(inputData);
-    const rawResponse = await this.callLLM(formattedInput);
-    const insights = await this.parseResponse(rawResponse);
+      logOpikEvent(trace, "statistics.calculated", {
+        totalSpending,
+        categoryCount: categoryBreakdown.length,
+      });
 
-    return SpendingAnalysisSchema.parse({
-      total_spending: totalSpending,
-      bill_count: inputData.length,
-      category_breakdown: categoryBreakdown,
-      insights,
-      period_start: periodStart,
-      period_end: periodEnd,
-    });
+      // Get dates for period
+      const dates = inputData
+        .map((bill) => bill.bill_date)
+        .filter((date) => date)
+        .sort();
+      const periodStart = dates.length > 0 ? dates[0] : null;
+      const periodEnd = dates.length > 0 ? dates[dates.length - 1] : null;
+
+      // Generate insights using LLM (this will be traced by parent callLLM)
+      const formattedInput = this.formatInput(inputData);
+      const rawResponse = await this.callLLM(formattedInput);
+      const insights = await this.parseInsights(rawResponse);
+
+      logOpikEvent(trace, "insights.generated", {
+        insightCount: insights.length,
+      });
+
+      const result = SpendingAnalysisSchema.parse({
+        total_spending: totalSpending,
+        bill_count: inputData.length,
+        category_breakdown: categoryBreakdown,
+        insights,
+        period_start: periodStart,
+        period_end: periodEnd,
+      });
+
+      endOpikTrace(trace, result);
+      return result;
+    } catch (error) {
+      endOpikTrace(
+        trace,
+        undefined,
+        error instanceof Error ? error : new Error(String(error))
+      );
+      throw error;
+    }
   }
 }

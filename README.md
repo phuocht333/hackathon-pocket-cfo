@@ -76,26 +76,47 @@ All API routes are under `/api/v1/`:
 - `GET /api/v1/analysis` - Get spending analysis
 - `POST /api/v1/chat` - Send a chat message
 
-## 🚀 Deployment to Vercel
+## 🚀 Deployment to Production
 
-### Quick Deploy
+### Quick Deploy (5 minutes)
 
-1. **Push to GitHub/GitLab/Bitbucket**
+**Option 1: Via Vercel Dashboard (Recommended)**
+1. Push code to GitHub: `git push origin main`
+2. Go to [vercel.com](https://vercel.com) → Add New Project
+3. Import your repository
+4. Set environment variables (see below)
+5. Click "Deploy" → Done! 🎉
 
-2. **Import to Vercel:**
-   - Go to [vercel.com](https://vercel.com)
-   - Click "Add New Project"
-   - Import your repository
+**Option 2: Via Vercel CLI**
+```bash
+npm i -g vercel
+vercel login
+vercel --prod
+```
 
-3. **Set Environment Variables:**
-   - `GEMINI_API_KEY` - Your Gemini API key (required)
-   - `GEMINI_MODEL` - Model name (default: `gemini-2.0-flash`)
+**Option 3: Automated Script**
+```bash
+./scripts/deploy.sh
+```
 
-4. **Deploy:**
-   - Click "Deploy"
-   - Your app will be live at `https://your-project.vercel.app`
+### Required Environment Variables
 
-See [VERCEL_DEPLOYMENT.md](./VERCEL_DEPLOYMENT.md) for detailed deployment instructions.
+Set these in **Vercel Dashboard → Settings → Environment Variables**:
+
+**Required:**
+- `GEMINI_API_KEY` - Your Gemini API key ([Get one here](https://aistudio.google.com/apikey))
+
+**Recommended:**
+- `GEMINI_MODEL` - Model name (default: `gemini-2.0-flash`)
+- `APP_ENV` - Set to `production`
+- `NODE_ENV` - Set to `production`
+
+**Optional:**
+- `OPIK_API_KEY` - For observability
+- `OPIK_WORKSPACE` - Opik workspace name
+- `OPIK_PROJECT_NAME` - Opik project name
+
+📖 **Full deployment guide**: See [DEPLOY.md](./DEPLOY.md) for complete instructions, troubleshooting, and best practices.
 
 ## 🛠️ Tech Stack
 
@@ -165,11 +186,34 @@ GEMINI_MODEL=gemini-2.0-flash
 APP_ENV=development
 ```
 
+## 📊 Observability with Opik
+
+Pocket CFO includes built-in observability using [Opik](https://www.comet.com/opik) for tracing agent executions:
+
+- **Automatic Tracing**: All agent functions (Auditor, Analyst, Advisor) are automatically traced
+- **Service-Level Tracking**: Bill processing and chat interactions are tracked
+- **Error Tracking**: Failures are captured with full context
+- **Performance Monitoring**: Track execution times and token usage
+
+### Setting Up Opik
+
+1. **Get an Opik API Key**: Sign up at [comet.com/opik](https://www.comet.com/opik)
+2. **Configure Environment Variables**:
+   ```env
+   OPIK_API_KEY=your_api_key_here
+   OPIK_WORKSPACE=your_workspace_name
+   OPIK_PROJECT_NAME=pocket-cfo
+   ```
+3. **View Traces**: Traces will appear in your Opik dashboard automatically
+
+Opik integration is **optional** - the app works perfectly fine without it. If Opik is not configured, tracing gracefully degrades with no impact on functionality.
+
 ## 📝 Notes
 
 - **Storage**: The app uses in-memory storage (`billStore`) which resets between serverless function invocations. For production, consider using a database (PostgreSQL, MongoDB, etc.).
 - **API Routes**: All API routes run as serverless functions on Vercel.
 - **Type Safety**: Full TypeScript with Zod validation for runtime type checking.
+- **Observability**: Opik tracing is integrated for all agent functions (optional).
 
 ## 📄 License
 

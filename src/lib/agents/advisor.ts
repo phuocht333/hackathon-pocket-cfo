@@ -4,6 +4,12 @@ import { ADVISOR_SYSTEM_PROMPT } from "./prompts";
 import { Bill } from "../schemas/bill";
 import { ChatMessage, ChatResponse, ChatResponseSchema } from "../schemas/chat";
 import { SpendingAnalysis } from "../schemas/insight";
+import {
+  startOpikTrace,
+  endOpikTrace,
+  logOpikEvent,
+  getTraceId,
+} from "../observability/opik";
 
 /**
  * Input container for the Advisor agent.
@@ -166,15 +172,57 @@ Please provide a helpful response as the financial advisor.`;
   }
 
   async run(inputData: AdvisorInput): Promise<ChatResponse> {
-    // Format context into the user message
-    const formattedInput = this.formatInput(inputData);
+    // Start Opik trace
+    const trace = startOpikTrace(this.name, {
+      userMessage: inputData.userMessage,
+      hasBills: Boolean(inputData.bills?.length),
+      hasAnalysis: Boolean(inputData.analysis),
+      historyLength: inputData.conversationHistory?.length || 0,
+    });
 
-    // Call LLM with history
-    const rawResponse = await this.callLLMWithHistory(
-      formattedInput,
-      inputData.conversationHistory || []
-    );
+    try {
+      logOpikEvent(trace, "advisor.start", {
+        hasContext: Boolean(inputData.bills || inputData.analysis),
+      });
 
-    return this.parseResponse(rawResponse);
+      // Format context into the user message
+      const formattedInput = this.formatInput(inputData);
+      logOpikEvent(trace, "input.formatted", {
+        inputLength: formattedInput.length,
+      });
+
+      // Call LLM with history
+      const rawResponse = await this.callLLMWithHistory(
+        formattedInput,
+        inputData.conversationHistory || []
+      );
+      logOpikEvent(trace, "llm.response.received", {
+        responseLength: rawResponse.length,
+      });
+
+      // Parse response
+      const parsedResponse = await this.parseResponse(rawResponse);
+      
+      // Add trace ID to response (create new object since Zod types are readonly)
+      const traceId = getTraceId(trace);
+      const response: ChatResponse = {
+        ...parsedResponse,
+        trace_id: traceId || parsedResponse.trace_id,
+      };
+
+      logOpikEvent(trace, "response.parsed", {
+        actionsCount: response.suggested_actions.length,
+      });
+
+      endOpikTrace(trace, response);
+      return response;
+    } catch (error) {
+      endOpikTrace(
+        trace,
+        undefined,
+        error instanceof Error ? error : new Error(String(error))
+      );
+      throw error;
+    }
   }
 }

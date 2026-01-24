@@ -1,4 +1,10 @@
 import { GoogleGenAI } from "@google/genai";
+import {
+  startOpikTrace,
+  endOpikTrace,
+  logOpikEvent,
+  type OpikTrace,
+} from "../observability/opik";
 
 /**
  * Base Agent class following Interface Segregation and Dependency Inversion principles.
@@ -76,14 +82,53 @@ export abstract class BaseAgent<InputT, OutputT> {
 
   /**
    * Execute the agent's main task.
+   * This method is automatically traced with Opik if configured.
    * 
    * @param inputData - Input data for the agent
    * @returns Structured output from the agent
    */
   async run(inputData: InputT): Promise<OutputT> {
-    const formattedInput = this.formatInput(inputData);
-    const rawResponse = await this.callLLM(formattedInput);
-    return this.parseResponse(rawResponse);
+    // Start Opik trace
+    const trace = startOpikTrace(this.name, inputData);
+
+    try {
+      logOpikEvent(trace, "agent.start", {
+        agent: this.name,
+        model: this.modelName,
+        temperature: this.temperature,
+      });
+
+      // Format input
+      const formattedInput = this.formatInput(inputData);
+      logOpikEvent(trace, "input.formatted", {
+        inputLength: formattedInput.length,
+      });
+
+      // Call LLM
+      const rawResponse = await this.callLLM(formattedInput);
+      logOpikEvent(trace, "llm.response.received", {
+        responseLength: rawResponse.length,
+      });
+
+      // Parse response
+      const parsedOutput = await this.parseResponse(rawResponse);
+      logOpikEvent(trace, "output.parsed", {
+        outputType: typeof parsedOutput,
+      });
+
+      // End trace successfully
+      endOpikTrace(trace, parsedOutput);
+
+      return parsedOutput;
+    } catch (error) {
+      // End trace with error
+      endOpikTrace(
+        trace,
+        undefined,
+        error instanceof Error ? error : new Error(String(error))
+      );
+      throw error;
+    }
   }
 
   toString(): string {

@@ -5,6 +5,11 @@ import { Bill, BillCreate, BillSchema } from "../schemas/bill";
 import { SpendingAnalysis } from "../schemas/insight";
 import { billStore } from "../stores/bill-store";
 import { getModelName } from "../core/dependencies";
+import {
+  startOpikTrace,
+  endOpikTrace,
+  logOpikEvent,
+} from "../observability/opik";
 
 /**
  * Bill Service: Handles bill processing business logic.
@@ -33,31 +38,57 @@ export class BillService {
    * @returns Processed Bill with extracted data
    */
   async processBill(billCreate: BillCreate): Promise<Bill> {
-    // Extract structured data using Auditor agent
-    const extraction = await this.auditor.run(billCreate.raw_content);
-
-    // Create Bill record
-    const billId = this.generateUUID();
-    const bill: Bill = BillSchema.parse({
-      id: billId,
-      raw_content: billCreate.raw_content,
+    const trace = startOpikTrace("BillService.processBill", {
       source: billCreate.source,
-      created_at: new Date().toISOString(),
-      merchant: extraction.merchant,
-      amount: extraction.amount,
-      currency: extraction.currency,
-      bill_date: extraction.bill_date,
-      due_date: extraction.due_date,
-      category: extraction.category,
-      description: extraction.description,
-      is_recurring: extraction.is_recurring,
-      confidence: extraction.confidence,
+      contentLength: billCreate.raw_content.length,
     });
 
-    // Store bill
-    billStore.set(billId, bill);
+    try {
+      logOpikEvent(trace, "bill.processing.start");
 
-    return bill;
+      // Extract structured data using Auditor agent (already traced)
+      const extraction = await this.auditor.run(billCreate.raw_content);
+
+      logOpikEvent(trace, "bill.extracted", {
+        merchant: extraction.merchant,
+        amount: extraction.amount,
+        category: extraction.category,
+        confidence: extraction.confidence,
+      });
+
+      // Create Bill record
+      const billId = this.generateUUID();
+      const bill: Bill = BillSchema.parse({
+        id: billId,
+        raw_content: billCreate.raw_content,
+        source: billCreate.source,
+        created_at: new Date().toISOString(),
+        merchant: extraction.merchant,
+        amount: extraction.amount,
+        currency: extraction.currency,
+        bill_date: extraction.bill_date,
+        due_date: extraction.due_date,
+        category: extraction.category,
+        description: extraction.description,
+        is_recurring: extraction.is_recurring,
+        confidence: extraction.confidence,
+      });
+
+      // Store bill
+      billStore.set(billId, bill);
+
+      logOpikEvent(trace, "bill.stored", { billId });
+
+      endOpikTrace(trace, { billId, merchant: bill.merchant, amount: bill.amount });
+      return bill;
+    } catch (error) {
+      endOpikTrace(
+        trace,
+        undefined,
+        error instanceof Error ? error : new Error(String(error))
+      );
+      throw error;
+    }
   }
 
   /**
@@ -87,8 +118,35 @@ export class BillService {
    * @returns SpendingAnalysis with breakdown and insights
    */
   async analyzeSpending(): Promise<SpendingAnalysis> {
-    const bills = this.getAllBills();
-    return this.analyst.run(bills);
+    const trace = startOpikTrace("BillService.analyzeSpending");
+    
+    try {
+      const bills = this.getAllBills();
+      logOpikEvent(trace, "analysis.start", { billCount: bills.length });
+      
+      // Analyst agent run is already traced
+      const analysis = await this.analyst.run(bills);
+      
+      logOpikEvent(trace, "analysis.complete", {
+        totalSpending: analysis.total_spending,
+        insightCount: analysis.insights.length,
+      });
+      
+      endOpikTrace(trace, {
+        totalSpending: analysis.total_spending,
+        billCount: analysis.bill_count,
+        insightCount: analysis.insights.length,
+      });
+      
+      return analysis;
+    } catch (error) {
+      endOpikTrace(
+        trace,
+        undefined,
+        error instanceof Error ? error : new Error(String(error))
+      );
+      throw error;
+    }
   }
 
   /**

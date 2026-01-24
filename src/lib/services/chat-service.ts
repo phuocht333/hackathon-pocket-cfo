@@ -4,6 +4,12 @@ import { Bill } from "../schemas/bill";
 import { ChatRequest, ChatResponse } from "../schemas/chat";
 import { SpendingAnalysis } from "../schemas/insight";
 import { getModelName } from "../core/dependencies";
+import {
+  startOpikTrace,
+  endOpikTrace,
+  logOpikEvent,
+  getTraceId,
+} from "../observability/opik";
 
 /**
  * Chat Service: Handles conversational interactions.
@@ -29,7 +35,7 @@ export class ChatService {
    * @param request - ChatRequest with user message and history
    * @param bills - Optional list of bills for context
    * @param analysis - Optional spending analysis for context
-   * @param traceId - Optional trace ID for observability
+   * @param traceId - Optional trace ID for observability (deprecated, now auto-generated)
    * @returns ChatResponse with assistant message and actions
    */
   async chat(
@@ -38,22 +44,53 @@ export class ChatService {
     analysis?: SpendingAnalysis | null,
     traceId?: string | null
   ): Promise<ChatResponse> {
-    // Build advisor input with all context
-    const advisorInput: AdvisorInput = {
-      userMessage: request.message,
-      conversationHistory: request.conversation_history,
-      bills: request.include_bills_context ? bills || undefined : undefined,
-      analysis: request.include_bills_context ? analysis || undefined : undefined,
-    };
+    const trace = startOpikTrace("ChatService.chat", {
+      messageLength: request.message.length,
+      hasHistory: request.conversation_history.length > 0,
+      includeBillsContext: request.include_bills_context,
+      billsCount: bills?.length || 0,
+      hasAnalysis: Boolean(analysis),
+    });
 
-    // Generate response
-    const response = await this.advisor.run(advisorInput);
+    try {
+      logOpikEvent(trace, "chat.start");
 
-    // Add trace ID if provided
-    if (traceId) {
-      response.trace_id = traceId;
+      // Build advisor input with all context
+      const advisorInput: AdvisorInput = {
+        userMessage: request.message,
+        conversationHistory: request.conversation_history,
+        bills: request.include_bills_context ? bills || undefined : undefined,
+        analysis: request.include_bills_context ? analysis || undefined : undefined,
+      };
+
+      // Generate response (Advisor agent already traces internally)
+      const advisorResponse = await this.advisor.run(advisorInput);
+
+      // Trace ID is already set by AdvisorAgent, but use provided one if exists
+      const finalTraceId = traceId || advisorResponse.trace_id || getTraceId(trace);
+      const response: ChatResponse = {
+        ...advisorResponse,
+        trace_id: finalTraceId || advisorResponse.trace_id,
+      };
+
+      logOpikEvent(trace, "chat.complete", {
+        responseLength: response.message.length,
+        actionsCount: response.suggested_actions.length,
+      });
+
+      endOpikTrace(trace, {
+        messageLength: response.message.length,
+        actionsCount: response.suggested_actions.length,
+      });
+
+      return response;
+    } catch (error) {
+      endOpikTrace(
+        trace,
+        undefined,
+        error instanceof Error ? error : new Error(String(error))
+      );
+      throw error;
     }
-
-    return response;
   }
 }
