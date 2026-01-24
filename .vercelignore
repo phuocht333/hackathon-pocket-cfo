@@ -1,0 +1,9 @@
+# Ignore files that shouldn't be deployed to Vercel
+.venv/
+venv/
+*.py
+*.pyc
+__pycache__/
+.DS_Store
+.env.local
+.env*.local

@@ -1,25 +1,28 @@
 # Dependencies
 node_modules/
-__pycache__/
-*.py[cod]
-*$py.class
+.pnp
+.pnp.js
+
+# Python virtual environments (if any remain)
 .venv/
 venv/
 env/
-env*
 
 # Environment files
 .env
+.env*.local
 .env.local
-.env.*.local
-*.local
 
 # Build outputs
 .next/
 out/
 dist/
 build/
-*.egg-info/
+.vercel
+
+# Testing
+coverage/
+.nyc_output
 
 # IDE
 .idea/
@@ -28,15 +31,12 @@ build/
 *.swo
 .DS_Store
 
-# Testing
-.coverage
-htmlcov/
-.pytest_cache/
-.mypy_cache/
-
 # Logs
 *.log
 logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # Database
 *.db
@@ -46,3 +46,6 @@ logs/
 # Misc
 .cursor/
 *.bak
+~$*.xlsx
+.venv/
+venv/
