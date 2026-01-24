@@ -1,0 +1,125 @@
+[
+  {
+    "id": "bill_001",
+    "raw_content": "NETFLIX.COM\nBilling Date: January 5, 2026\nAmount: $15.99\nPayment Method: Visa ending in 4242\nPlan: Standard HD\nNext billing date: February 5, 2026\nThank you for being a member!",
+    "expected": {
+      "merchant": "Netflix",
+      "amount": 15.99,
+      "currency": "USD",
+      "bill_date": "2026-01-05",
+      "category": "subscription",
+      "is_recurring": true
+    }
+  },
+  {
+    "id": "bill_002",
+    "raw_content": "Pacific Gas & Electric\nService Address: 123 Main St, San Francisco, CA 94102\nBilling Period: Dec 1 - Dec 31, 2025\nStatement Date: January 3, 2026\nDue Date: January 20, 2026\nElectricity Usage: 450 kWh\nAmount Due: $127.45",
+    "expected": {
+      "merchant": "Pacific Gas & Electric",
+      "amount": 127.45,
+      "currency": "USD",
+      "bill_date": "2026-01-03",
+      "due_date": "2026-01-20",
+      "category": "utilities",
+      "is_recurring": true
+    }
+  },
+  {
+    "id": "bill_003",
+    "raw_content": "Uber Receipt\nTrip on January 10, 2026\nFrom: 500 Market St\nTo: SFO Airport\nFare: $42.50\nTip: $8.00\nTotal: $50.50\nPaid with: Apple Pay",
+    "expected": {
+      "merchant": "Uber",
+      "amount": 50.50,
+      "currency": "USD",
+      "bill_date": "2026-01-10",
+      "category": "transport",
+      "is_recurring": false
+    }
+  },
+  {
+    "id": "bill_004",
+    "raw_content": "Spotify Premium\nReceipt #SP-2026-001234\nDate: January 1, 2026\nDescription: Premium Individual Subscription\nAmount: $10.99\nBilled to: john@email.com\nYour next payment is scheduled for February 1, 2026",
+    "expected": {
+      "merchant": "Spotify",
+      "amount": 10.99,
+      "currency": "USD",
+      "bill_date": "2026-01-01",
+      "category": "subscription",
+      "is_recurring": true
+    }
+  },
+  {
+    "id": "bill_005",
+    "raw_content": "Amazon.com Order Confirmation\nOrder #112-3456789-1234567\nOrder Date: January 8, 2026\nItems:\n- Wireless Mouse ($29.99)\n- USB-C Cable ($12.99)\nSubtotal: $42.98\nTax: $3.65\nTotal: $46.63\nShipping: FREE (Prime)",
+    "expected": {
+      "merchant": "Amazon",
+      "amount": 46.63,
+      "currency": "USD",
+      "bill_date": "2026-01-08",
+      "category": "shopping",
+      "is_recurring": false
+    }
+  },
+  {
+    "id": "bill_006",
+    "raw_content": "Planet Fitness\nMonthly Membership Invoice\nMember: John Doe\nMembership #: PF-12345\nDate: January 1, 2026\nClassic Membership: $24.99\nAnnual Fee: $0.00\nTotal Charged: $24.99",
+    "expected": {
+      "merchant": "Planet Fitness",
+      "amount": 24.99,
+      "currency": "USD",
+      "bill_date": "2026-01-01",
+      "category": "health",
+      "is_recurring": true
+    }
+  },
+  {
+    "id": "bill_007",
+    "raw_content": "Verizon Wireless\nAccount: 123-456-7890\nBill Date: January 12, 2026\nPayment Due: February 5, 2026\nPlan: Unlimited Plus\nDevice Payment: $25.00\nPlan Charges: $80.00\nTaxes & Fees: $8.50\nTotal Due: $113.50",
+    "expected": {
+      "merchant": "Verizon",
+      "amount": 113.50,
+      "currency": "USD",
+      "bill_date": "2026-01-12",
+      "due_date": "2026-02-05",
+      "category": "utilities",
+      "is_recurring": true
+    }
+  },
+  {
+    "id": "bill_008",
+    "raw_content": "DoorDash Order Complete!\nRestaurant: Chipotle Mexican Grill\nDate: January 15, 2026\nBurrito Bowl x1: $11.50\nChips & Guac: $4.25\nDelivery Fee: $2.99\nService Fee: $1.99\nTip: $4.00\nTotal: $24.73",
+    "expected": {
+      "merchant": "DoorDash",
+      "amount": 24.73,
+      "currency": "USD",
+      "bill_date": "2026-01-15",
+      "category": "food",
+      "is_recurring": false
+    }
+  },
+  {
+    "id": "bill_009",
+    "raw_content": "State Farm Insurance\nPolicy #: SF-2026-AUTO-123\nInsured: John Doe\nStatement Date: January 1, 2026\nCoverage Period: Jan 1 - Jul 1, 2026\nAuto Insurance Premium: $650.00\nPayment Due: January 15, 2026",
+    "expected": {
+      "merchant": "State Farm",
+      "amount": 650.00,
+      "currency": "USD",
+      "bill_date": "2026-01-01",
+      "due_date": "2026-01-15",
+      "category": "insurance",
+      "is_recurring": true
+    }
+  },
+  {
+    "id": "bill_010",
+    "raw_content": "Adobe Creative Cloud\nInvoice Date: January 7, 2026\nInvoice #: INV-CC-2026-0107\nDescription: All Apps (Annual, paid monthly)\nUnit Price: $59.99\nTax: $5.10\nTotal: $65.09\nNext billing: February 7, 2026",
+    "expected": {
+      "merchant": "Adobe",
+      "amount": 65.09,
+      "currency": "USD",
+      "bill_date": "2026-01-07",
+      "category": "subscription",
+      "is_recurring": true
+    }
+  }
+]
