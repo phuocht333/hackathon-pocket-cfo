@@ -105,16 +105,16 @@ Set these in **Vercel Dashboard → Settings → Environment Variables**:
 
 **Required:**
 - `GEMINI_API_KEY` - Your Gemini API key ([Get one here](https://aistudio.google.com/apikey))
+- `OPIK_API_KEY` - Opik API key (MANDATORY) - Get from [comet.com/opik](https://www.comet.com/opik)
+- `OPIK_WORKSPACE` - Opik workspace name (MANDATORY)
 
 **Recommended:**
 - `GEMINI_MODEL` - Model name (default: `gemini-2.0-flash`)
 - `APP_ENV` - Set to `production`
 - `NODE_ENV` - Set to `production`
+- `OPIK_PROJECT_NAME` - Opik project name (default: `pocket-cfo`)
 
-**Optional:**
-- `OPIK_API_KEY` - For observability
-- `OPIK_WORKSPACE` - Opik workspace name
-- `OPIK_PROJECT_NAME` - Opik project name
+⚠️ **Important**: Opik is MANDATORY. The application will fail to start without both `OPIK_API_KEY` and `OPIK_WORKSPACE` environment variables.
 
 📖 **Full deployment guide**: See [DEPLOY.md](./DEPLOY.md) for complete instructions, troubleshooting, and best practices.
 
@@ -195,10 +195,14 @@ Pocket CFO includes built-in observability using [Opik](https://www.comet.com/op
 - **Error Tracking**: Failures are captured with full context
 - **Performance Monitoring**: Track execution times and token usage
 
+### ⚠️ Opik is MANDATORY
+
+**Opik integration is REQUIRED** - the application will fail to start if Opik is not configured.
+
 ### Setting Up Opik
 
 1. **Get an Opik API Key**: Sign up at [comet.com/opik](https://www.comet.com/opik)
-2. **Configure Environment Variables**:
+2. **Configure Environment Variables** (Required):
    ```env
    OPIK_API_KEY=your_api_key_here
    OPIK_WORKSPACE=your_workspace_name
@@ -206,7 +210,7 @@ Pocket CFO includes built-in observability using [Opik](https://www.comet.com/op
    ```
 3. **View Traces**: Traces will appear in your Opik dashboard automatically
 
-Opik integration is **optional** - the app works perfectly fine without it. If Opik is not configured, tracing gracefully degrades with no impact on functionality.
+**The application requires both `OPIK_API_KEY` and `OPIK_WORKSPACE` to be set.**
 
 ## 📝 Notes
 

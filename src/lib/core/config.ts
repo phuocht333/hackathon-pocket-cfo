@@ -9,8 +9,8 @@
 export interface Settings {
   geminiApiKey: string;
   geminiModel: string;
-  opikApiKey: string | null;
-  opikWorkspace: string | null;
+  opikApiKey: string;
+  opikWorkspace: string;
   opikProjectName: string;
   appEnv: string;
   debug: boolean;
@@ -29,11 +29,21 @@ export function getSettings(): Settings {
     return cachedSettings;
   }
 
+  const opikApiKey = process.env.OPIK_API_KEY;
+  const opikWorkspace = process.env.OPIK_WORKSPACE;
+
+  // Opik is mandatory - throw error if not configured
+  if (!opikApiKey || !opikWorkspace) {
+    throw new Error(
+      "Opik configuration is required. Please set OPIK_API_KEY and OPIK_WORKSPACE environment variables."
+    );
+  }
+
   cachedSettings = {
     geminiApiKey: process.env.GEMINI_API_KEY || "",
     geminiModel: process.env.GEMINI_MODEL || "gemini-2.0-flash",
-    opikApiKey: process.env.OPIK_API_KEY || null,
-    opikWorkspace: process.env.OPIK_WORKSPACE || null,
+    opikApiKey: opikApiKey,
+    opikWorkspace: opikWorkspace,
     opikProjectName: process.env.OPIK_PROJECT_NAME || "pocket-cfo",
     appEnv: process.env.APP_ENV || process.env.NODE_ENV || "development",
     debug: process.env.DEBUG === "true" || process.env.NODE_ENV === "development",

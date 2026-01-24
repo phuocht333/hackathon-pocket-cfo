@@ -31,18 +31,25 @@ git push origin main
    - **Build Command**: `npm run build` (auto-detected)
    - **Output Directory**: `.next` (auto-detected)
 
-4. **Set Environment Variables**
+4. **Set Environment Variables** (Required)
    Click **"Environment Variables"** and add:
 
+   **Required:**
    ```
    GEMINI_API_KEY = AIzaSyDv-N2NcicRXs5j1PuEfqrYoFkiYg2bSNQ
-   GEMINI_MODEL = gemini-2.0-flash
    OPIK_API_KEY = SfAgraVF6QlYIVBaMeRFWvn2k
    OPIK_WORKSPACE = phuoc-huynh
+   ```
+
+   **Recommended:**
+   ```
+   GEMINI_MODEL = gemini-2.0-flash
    OPIK_PROJECT_NAME = pocket-cfo
    APP_ENV = production
    NODE_ENV = production
    ```
+
+   ⚠️ **Note**: Opik is MANDATORY. The app will fail to start without `OPIK_API_KEY` and `OPIK_WORKSPACE`.
 
 5. **Deploy**
    - Click **"Deploy"** button

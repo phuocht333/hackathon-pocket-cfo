@@ -68,22 +68,22 @@ export class ChatService {
 
       // Trace ID is already set by AdvisorAgent, but use provided one if exists
       const finalTraceId = traceId || advisorResponse.trace_id || getTraceId(trace);
-      const response: ChatResponse = {
+      const finalResponse: ChatResponse = {
         ...advisorResponse,
-        trace_id: finalTraceId || advisorResponse.trace_id,
+        trace_id: finalTraceId || advisorResponse.trace_id || getTraceId(trace),
       };
 
       logOpikEvent(trace, "chat.complete", {
-        responseLength: response.message.length,
-        actionsCount: response.suggested_actions.length,
+        responseLength: finalResponse.message.length,
+        actionsCount: finalResponse.suggested_actions.length,
       });
 
       endOpikTrace(trace, {
-        messageLength: response.message.length,
-        actionsCount: response.suggested_actions.length,
+        messageLength: finalResponse.message.length,
+        actionsCount: finalResponse.suggested_actions.length,
       });
 
-      return response;
+      return finalResponse;
     } catch (error) {
       endOpikTrace(
         trace,

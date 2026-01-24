@@ -32,8 +32,16 @@ export async function GET() {
     overallStatus = "unhealthy";
   }
 
-  // Check Opik configuration (optional)
-  checks.opik = settings.opikApiKey ? "configured" : "not_configured";
+  // Check Opik configuration (mandatory)
+  try {
+    checks.opik = settings.opikApiKey && settings.opikWorkspace ? "configured" : "not_configured";
+    if (!settings.opikApiKey || !settings.opikWorkspace) {
+      overallStatus = "unhealthy";
+    }
+  } catch (error) {
+    checks.opik = `error: ${error instanceof Error ? error.message : String(error)}`;
+    overallStatus = "unhealthy";
+  }
 
   return NextResponse.json({
     status: overallStatus,

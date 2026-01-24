@@ -43,18 +43,18 @@ vercel --prod
 
 ## Required Environment Variables
 
-**Minimum (Required):**
+**Required:**
 - `GEMINI_API_KEY` - Get from [Google AI Studio](https://aistudio.google.com/apikey)
+- `OPIK_API_KEY` - Get from [comet.com/opik](https://www.comet.com/opik) (MANDATORY)
+- `OPIK_WORKSPACE` - Your Opik workspace name (MANDATORY)
 
 **Recommended:**
 - `GEMINI_MODEL=gemini-2.0-flash`
 - `APP_ENV=production`
 - `NODE_ENV=production`
-
-**Optional:**
-- `OPIK_API_KEY` - For observability
-- `OPIK_WORKSPACE` - Opik workspace
 - `OPIK_PROJECT_NAME=pocket-cfo`
+
+⚠️ **Note**: Opik is MANDATORY. The application will fail to start without `OPIK_API_KEY` and `OPIK_WORKSPACE`.
 
 ---
 

@@ -19,15 +19,25 @@ Complete guide to deploy Pocket CFO to production on Vercel.
    - Import your repository
    - Vercel will auto-detect Next.js
 
-3. **Configure Environment Variables**
+3. **Configure Environment Variables** (Required)
    - In project settings → Environment Variables, add:
+   
+   **Required:**
      ```
      GEMINI_API_KEY=your_actual_api_key_here
+     OPIK_API_KEY=your_opik_api_key_here
+     OPIK_WORKSPACE=your_workspace_name
+     ```
+   
+   **Recommended:**
+     ```
      GEMINI_MODEL=gemini-2.0-flash
      APP_ENV=production
      NODE_ENV=production
+     OPIK_PROJECT_NAME=pocket-cfo
      ```
-   - Optional: Add Opik variables if using observability
+   
+   ⚠️ **Note**: Opik is MANDATORY. The app will fail to start without `OPIK_API_KEY` and `OPIK_WORKSPACE`.
 
 4. **Deploy**
    - Click **"Deploy"**

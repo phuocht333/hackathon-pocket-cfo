@@ -1,7 +1,7 @@
 /**
  * Opik Observability Integration
  * Provides tracing and monitoring for agent functions.
- * Gracefully degrades if Opik is not configured.
+ * Opik is MANDATORY - application will fail to start if not configured.
  */
 
 import { getSettings } from "../core/config";
@@ -26,26 +26,29 @@ interface OpikClient {
 }
 
 /**
- * Opik client wrapper (optional, loaded dynamically).
+ * Opik client wrapper (mandatory, loaded dynamically).
  */
 let opikClient: OpikClient | null = null;
 let opikInitialized = false;
 
 /**
- * Initialize Opik client if API key is configured.
+ * Initialize Opik client.
+ * Opik is MANDATORY - throws error if not configured.
  * This is called lazily on first use.
  */
-function initializeOpik(): boolean {
-  if (opikInitialized) {
-    return opikClient !== null;
+function initializeOpik(): OpikClient {
+  if (opikInitialized && opikClient) {
+    return opikClient;
   }
 
   opikInitialized = true;
   const settings = getSettings();
 
-  // Only initialize if API key is provided
-  if (!settings.opikApiKey) {
-    return false;
+  // Opik is mandatory - this should never happen if config is correct
+  if (!settings.opikApiKey || !settings.opikWorkspace) {
+    throw new Error(
+      "Opik is mandatory but not configured. Please set OPIK_API_KEY and OPIK_WORKSPACE environment variables."
+    );
   }
 
   try {
@@ -89,37 +92,36 @@ function initializeOpik(): boolean {
       },
     };
 
-    if (process.env.NODE_ENV === "development") {
-      console.log("✅ Opik initialized for project:", settings.opikProjectName);
-    }
+    console.log("✅ Opik initialized for project:", settings.opikProjectName);
 
-    return true;
+    return opikClient;
   } catch (error) {
-    console.warn("⚠️ Opik initialization failed:", error);
-    return false;
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error("❌ Opik initialization failed:", errorMessage);
+    throw new Error(`Failed to initialize Opik: ${errorMessage}`);
   }
 }
 
 /**
  * Start a new Opik trace for an agent execution.
+ * Opik is MANDATORY - throws error if not configured.
  * 
  * @param agentName - Name of the agent
  * @param input - Input data (will be sanitized)
- * @returns Opik trace context or null if Opik is not configured
+ * @returns Opik trace context
+ * @throws Error if Opik is not configured
  */
 export function startOpikTrace(
   agentName: string,
   input?: unknown
-): OpikTrace | null {
-  if (!initializeOpik() || !opikClient) {
-    return null;
-  }
+): OpikTrace {
+  const client = initializeOpik();
 
   try {
     // Sanitize input for logging (remove sensitive data, limit size)
     const sanitizedInput = sanitizeForLogging(input);
 
-    const trace = opikClient.startTrace(`agent.${agentName}`, {
+    const trace = client.startTrace(`agent.${agentName}`, {
       agent: agentName,
       input: sanitizedInput,
       timestamp: new Date().toISOString(),
@@ -127,56 +129,69 @@ export function startOpikTrace(
 
     return trace;
   } catch (error) {
-    console.warn("Failed to start Opik trace:", error);
-    return null;
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error(`Failed to start Opik trace for ${agentName}:`, errorMessage);
+    throw new Error(`Opik trace failed: ${errorMessage}`);
   }
 }
 
 /**
  * End an Opik trace with output or error.
+ * Opik is MANDATORY - throws error if not configured.
  * 
  * @param trace - Opik trace context
  * @param output - Output data (will be sanitized)
  * @param error - Error if execution failed
+ * @throws Error if Opik is not configured
  */
 export function endOpikTrace(
-  trace: OpikTrace | null,
+  trace: OpikTrace,
   output?: unknown,
   error?: Error
 ): void {
-  if (!trace || !opikClient) {
-    return;
+  if (!trace) {
+    throw new Error("Opik trace is required but was null");
   }
+
+  const client = initializeOpik();
 
   try {
     const sanitizedOutput = sanitizeForLogging(output);
-    opikClient.endTrace(trace, sanitizedOutput, error);
+    client.endTrace(trace, sanitizedOutput, error);
   } catch (err) {
-    console.warn("Failed to end Opik trace:", err);
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    console.error("Failed to end Opik trace:", errorMessage);
+    throw new Error(`Opik trace end failed: ${errorMessage}`);
   }
 }
 
 /**
  * Log an event within an Opik trace.
+ * Opik is MANDATORY - throws error if not configured.
  * 
  * @param trace - Opik trace context
  * @param event - Event name
  * @param data - Event data (will be sanitized)
+ * @throws Error if Opik is not configured
  */
 export function logOpikEvent(
-  trace: OpikTrace | null,
+  trace: OpikTrace,
   event: string,
   data?: Record<string, unknown>
 ): void {
-  if (!trace || !opikClient) {
-    return;
+  if (!trace) {
+    throw new Error("Opik trace is required but was null");
   }
+
+  const client = initializeOpik();
 
   try {
     const sanitizedData = sanitizeForLogging(data) as Record<string, unknown> | undefined;
-    opikClient.logEvent(trace, event, sanitizedData);
+    client.logEvent(trace, event, sanitizedData);
   } catch (err) {
-    console.warn("Failed to log Opik event:", err);
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    console.error(`Failed to log Opik event ${event}:`, errorMessage);
+    // Don't throw for event logging failures, just log the error
   }
 }
 
@@ -226,7 +241,13 @@ function sanitizeForLogging(data: unknown): unknown {
 
 /**
  * Get trace ID from Opik trace context.
+ * 
+ * @param trace - Opik trace context
+ * @returns Trace ID or throws error if trace is null
  */
-export function getTraceId(trace: OpikTrace | null): string | null {
-  return trace?.traceId || null;
+export function getTraceId(trace: OpikTrace): string {
+  if (!trace || !trace.traceId) {
+    throw new Error("Opik trace ID is required but was null");
+  }
+  return trace.traceId;
 }

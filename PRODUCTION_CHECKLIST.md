@@ -12,13 +12,20 @@ Use this checklist before deploying to production.
 - [ ] Code reviewed and approved
 
 ### Environment Variables
+
+**Required:**
 - [ ] `GEMINI_API_KEY` - Set in Vercel dashboard
+- [ ] `OPIK_API_KEY` - Set in Vercel dashboard (MANDATORY)
+- [ ] `OPIK_WORKSPACE` - Set in Vercel dashboard (MANDATORY)
+
+**Recommended:**
 - [ ] `GEMINI_MODEL` - Set (default: `gemini-2.0-flash`)
 - [ ] `APP_ENV` - Set to `production`
 - [ ] `NODE_ENV` - Set to `production`
-- [ ] `FRONTEND_URL` - Set to production URL (optional)
-- [ ] `OPIK_API_KEY` - Set if using observability (optional)
-- [ ] `OPIK_WORKSPACE` - Set if using Opik (optional)
+- [ ] `FRONTEND_URL` - Set to production URL
+- [ ] `OPIK_PROJECT_NAME` - Set (default: `pocket-cfo`)
+
+⚠️ **Note**: Opik is MANDATORY. Application will fail to start without Opik configuration.
 
 ### Git & Repository
 - [ ] All changes committed
@@ -37,7 +44,7 @@ Use this checklist before deploying to production.
 ### Vercel Setup
 - [ ] Vercel account created
 - [ ] Repository connected to Vercel
-- [ ] Environment variables configured
+- [ ] Environment variables configured (including Opik)
 - [ ] Build settings verified (auto-detected)
 - [ ] Region selected (default: `iad1`)
 
@@ -51,7 +58,7 @@ Use this checklist before deploying to production.
 
 ### Health Checks
 - [ ] `/api/v1/health` returns 200 OK
-- [ ] `/api/v1/health/ready` shows all checks passed
+- [ ] `/api/v1/health/ready` shows all checks passed (including Opik)
 - [ ] `/api/v1/health/live` returns alive status
 
 ### API Endpoints
@@ -83,10 +90,11 @@ Use this checklist before deploying to production.
 
 ## Monitoring Setup
 
-### Observability (Optional)
-- [ ] Opik configured (if using)
+### Observability (Required)
+- [ ] Opik configured and working
 - [ ] Traces appearing in Opik dashboard
 - [ ] Error tracking enabled
+- [ ] Performance metrics tracked
 
 ### Logging
 - [ ] Vercel logs accessible

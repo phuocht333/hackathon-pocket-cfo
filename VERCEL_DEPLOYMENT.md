@@ -23,15 +23,17 @@ In the Vercel project settings, add the following environment variables:
 
 **Required:**
 - `GEMINI_API_KEY` - Your Gemini API key
-- `GEMINI_MODEL` - Model name (default: `gemini-2.0-flash`)
+- `OPIK_API_KEY` - Opik API key for observability (MANDATORY)
+- `OPIK_WORKSPACE` - Opik workspace name (MANDATORY)
 
-**Optional:**
+**Recommended:**
+- `GEMINI_MODEL` - Model name (default: `gemini-2.0-flash`)
 - `APP_ENV` - Environment (default: `production`)
 - `NODE_ENV` - Node environment (default: `production`)
 - `FRONTEND_URL` - Frontend URL for CORS (comma-separated for multiple)
-- `OPIK_API_KEY` - Opik API key for observability (optional)
-- `OPIK_WORKSPACE` - Opik workspace (optional)
 - `OPIK_PROJECT_NAME` - Opik project name (default: `pocket-cfo`)
+
+⚠️ **Important**: Opik is MANDATORY. The application will fail to start if `OPIK_API_KEY` or `OPIK_WORKSPACE` are not set.
 
 ### 3. Build Configuration
 

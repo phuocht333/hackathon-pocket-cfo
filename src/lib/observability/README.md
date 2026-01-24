@@ -2,12 +2,15 @@
 
 This module provides observability and tracing for agent functions using Opik.
 
+**⚠️ IMPORTANT: Opik is MANDATORY for this application.**
+The application will fail to start if Opik is not properly configured.
+
 ## Current Implementation
 
 The current implementation uses a **placeholder/development mode** that:
 - Logs traces to console in development
 - Provides the same API interface as the real Opik SDK
-- Gracefully degrades if Opik is not configured
+- **Requires** OPIK_API_KEY and OPIK_WORKSPACE to be set
 
 ## Installing the Real Opik SDK
 
@@ -47,7 +50,7 @@ Opik tracing is automatically applied to:
 
 ## Configuration
 
-Set these environment variables:
+**Opik is MANDATORY** - Set these environment variables (required):
 
 ```env
 OPIK_API_KEY=your_api_key_here
@@ -55,7 +58,7 @@ OPIK_WORKSPACE=your_workspace_name
 OPIK_PROJECT_NAME=pocket-cfo
 ```
 
-If Opik is not configured, the application works normally without tracing.
+**The application will fail to start if Opik is not configured.**
 
 ## Features
 
@@ -63,4 +66,4 @@ If Opik is not configured, the application works normally without tracing.
 - **Error Tracking**: Failures are captured with full context
 - **Performance Monitoring**: Execution times are tracked
 - **Metadata Capture**: Input/output data is logged (sanitized)
-- **Graceful Degradation**: Works without Opik configured
+- **Mandatory**: Application requires Opik to be configured
